@@ -1,0 +1,151 @@
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -5,7 +5,11 @@
+ #include <pspkernel.h>
+ #endif
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+ #include <sys/stat.h>
++#if defined(GOW_DSI)
++#include "dsi_clock.h"
++#else
+ #include "locale_psp.h"
++#endif
+ #else
+ #include <windows.h>
+@@ -101,5 +105,5 @@
+   if (!f) return;
+   std::fprintf(f, "%s: %s\n", where, e.what);
+-#if !defined(__PSP__) && !defined(__vita__)
++#ifdef _WIN32
+   HANDLE proc = GetCurrentProcess();
+   static bool symInit = false;
+@@ -155,5 +159,5 @@
+   std::vector<uint8_t> rp19;
+   supportedBuild_ = readFile(Platform::dataDir + "/RP19", rp19) && rp19.size() >= 3 && (rp19[1] << 8 | rp19[2]) == 2;
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+   mkdir(Platform::saveDir.c_str(), 0777);
+ #else
+@@ -193,4 +197,6 @@
+ #elif defined(__vita__)
+     lifecycleTime_ = (double)sceKernelGetProcessTimeWide() / 1000.0;
++#elif defined(GOW_DSI)
++    lifecycleTime_ = dsiNowMs();
+ #else
+     lifecycleTime_ = (double)GetTickCount64();
+@@ -205,5 +211,5 @@
+ bool Engine::openUrl(const String& url) {
+   if (soundPlayer) soundPlayer->stop();
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+   (void)url;
+   return false;
+@@ -327,5 +333,5 @@
+     nextFrame_ = nowMs;
+   }
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+   const bool blendFrames = fps > 25;
+   // A slow load or draw may miss one tick. Catch up the simulation with one extra
+@@ -389,5 +395,5 @@
+   if (nowMs > nextFrame_ + framePeriod * 3) nextFrame_ = nowMs;  // fell behind: do not try to catch up
+   double wait = nextFrame_ - nowMs;
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+   return wait > 0 ? (int)(wait + 0.999) : 0;
+ #else
+@@ -647,5 +653,5 @@
+       std::vector<uint8_t> file;
+       const std::vector<uint8_t>* bytes = nullptr;
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+       // The complete K800i bank set is under 1 MiB compressed. Retain banks
+       // on first use to avoid repeated Memory Stick opens at level transitions.
+@@ -655,5 +661,5 @@
+       if (!bytes && readFile(Platform::dataDir + "/RP" + std::to_string(bank), file)) {
+         bytes = &file;
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+         if (bank < (int)rawBanks_.size() && file.capacity() <= kBankBudget - rawBanksBytes_) {
+           rawBanksBytes_ += file.capacity();
+@@ -738,5 +744,5 @@
+     im->h = h;
+     im->px.resize((size_t)w * (size_t)h);
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+     // stb produces RGBA bytes, which in little endian are already ABGR words.
+     std::memcpy(im->px.data(), px, im->px.size() * sizeof(uint32_t));
+@@ -755,5 +761,5 @@
+   try {
+     selectBank(id);
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+     // Geometry is fixed per atlas and decoded image. Reuse it across level retries.
+     const int atlasId = (loadedBank_ << 10) | (id & 1023);
+@@ -774,5 +780,5 @@
+     Image* img = loadImage(imageId, swap);
+     if (!img) return Arr<Sprite*>();
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+     auto& cache = spriteCache_[atlasId];
+     auto cached = cache.find(img);
+@@ -784,5 +790,5 @@
+     Arr<int16_t> v(10);
+     for (int i = 0; i < count; i++) {
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+       owned.emplace_back(new Sprite(img));
+       out[i] = owned.back().get();
+@@ -807,5 +813,5 @@
+       out[i]->load(v);
+     }
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+     cache.emplace(img, out);
+     for (auto& sprite : owned) sprite.release();
+--- a/src/engine.h
++++ b/src/engine.h
+@@ -17,5 +17,5 @@
+ #include "jrt.h"
+ #include "platform.h"
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+ #include <array>
+ #endif
+@@ -181,5 +181,5 @@
+   std::vector<int> stringOffsets_;
+   std::map<std::string, Image*> imageCache_;
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+   std::map<int, std::map<Image*, Arr<Sprite*>>> spriteCache_;
+   std::array<std::vector<uint8_t>, 34> rawBanks_;
+--- a/src/gfx.cpp
++++ b/src/gfx.cpp
+@@ -180,5 +180,5 @@
+   for (int y = 0; y < s.h; ++y) {
+     auto* row = s.px.data() + (size_t)y * s.pitch();
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+     for (int x = 0; x < s.w; ++x) {
+       uint32_t c = nativeColor(row[x]);  // red/blue swap is its own inverse
+--- a/src/gfx.h
++++ b/src/gfx.h
+@@ -23,5 +23,5 @@
+ // PlayStation scanout uses ABGR8888; the game APIs always take Java ARGB.
+ constexpr uint32_t nativeColor(uint32_t c) {
+-#if defined(__PSP__) || defined(__vita__)
++#if defined(__PSP__) || defined(__vita__) || defined(GOW_DSI)
+   return (c & 0xff00ff00u) | ((c & 0x00ff0000u) >> 16) | ((c & 0x000000ffu) << 16);
+ #else
+--- a/src/platform.h
++++ b/src/platform.h
+@@ -107,4 +107,8 @@
+   int64_t endTime_ = 0;  // wav: when a one-shot finishes; 0 = never (looping)
+   std::shared_ptr<MidiSequence> seq_;
++#ifdef GOW_DSI
++  bool audioPrepared_ = false;
++  std::vector<int16_t> pcm_;
++#endif
+ #if defined(__PSP__) || defined(__vita__)
+   const BakedTrack* baked_ = nullptr;
