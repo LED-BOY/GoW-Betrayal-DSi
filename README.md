@@ -14,7 +14,9 @@ A native Nintendo DSi build of the handheld C++ port. It requires the **Sony Eri
 3. Copy `betrayal-dsi.nds` to the SD card. The extractor writes the 31 required banks under `/gow-betrayal/data/`.
 4. Open **Betrayal** from your launcher in **DSi mode**. In TWiLight Menu++, highlight the ROM and press **Y** to check its per-game launch settings.
 
-Saves go in `/gow-betrayal/saves/`. In the options or pause menu, **Scale** cycles through Fit, Large, Extra large, and Full width. Large is the default.
+The game's action labels appear at the top of the lower screen. Tap the left or right label to use that action. The top screen scales the area above the action bar to fill its height. In the options or pause menu, **Scale** cycles through Fit, Large, Extra large, and Full width. Extra large is the default for a fresh setup. Existing scale settings are loaded from the SD card.
+
+Saves go in `/gow-betrayal/saves/`.
 
 ## Controls
 

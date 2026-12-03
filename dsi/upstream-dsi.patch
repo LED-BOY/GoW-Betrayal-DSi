@@ -140,7 +140,16 @@
  #else
 --- a/src/platform.h
 +++ b/src/platform.h
-@@ -107,4 +107,8 @@
+@@ -47,4 +47,8 @@
+   static int displayFps();                    // 0 = original (25/s), -1 = unlimited, else frames per second                     // logical canvas width wanted right now (240 = original)
+   static Arr<int> extendMenu(const Arr<int>& menuTable);  // adds the two rows to the Options page
++#ifdef GOW_DSI
++  static void drewSoftKeyBar();
++  static void drewSoftKey(bool right);
++#endif
+ };
+ 
+@@ -107,4 +111,8 @@
    int64_t endTime_ = 0;  // wav: when a one-shot finishes; 0 = never (looping)
    std::shared_ptr<MidiSequence> seq_;
 +#ifdef GOW_DSI
@@ -149,3 +158,21 @@
 +#endif
  #if defined(__PSP__) || defined(__vita__)
    const BakedTrack* baked_ = nullptr;
+--- a/src/gen/Game.cpp
++++ b/src/gen/Game.cpp
+@@ -7119,4 +7119,7 @@
+ 
+ void Game::drawBottomBar(Surface* var1, int var2, int var3) {
++#ifdef GOW_DSI
++  Port::drewSoftKeyBar();
++#endif
+   this->iE = var3;
+   this->iD = var2;
+@@ -7193,4 +7196,7 @@
+ void Game::drawSoftKeyLabel(Surface* var1, int var2, int var3, int var4) {
+   String var5 = this->getString(var3);
++#ifdef GOW_DSI
++  if (var5.length() > 0) Port::drewSoftKey(var4 == 0);
++#endif
+   this->drawString(var1, var5, (var2 - ((var4 == 0) ? (this->stringWidth(var5) + 3) : (-3))), ((306 + halfLineHeight) - 6), 20);
+ }
