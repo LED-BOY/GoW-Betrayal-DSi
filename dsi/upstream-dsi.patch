@@ -160,7 +160,41 @@
    const BakedTrack* baked_ = nullptr;
 --- a/src/gen/Game.cpp
 +++ b/src/gen/Game.cpp
-@@ -7119,4 +7119,7 @@
+@@ -3,6 +3,12 @@
+ #include "../scene.h"
+ 
+ namespace gow {
++
++#ifdef GOW_DSI
++static constexpr int lastPauseOption = 6;
++#else
++static constexpr int lastPauseOption = 7;
++#endif
+ 
+ Game::Game(GOWMIDlet* var1) : Engine(var1) {
+   Engine::maxFrameTime = 100;
+@@ -922,8 +928,8 @@
+           } else if ((this->pressedKey == 2)) {
+             if ((!this->pauseConfirming)) {
+               pauseMenuIndex++;
+-              if ((pauseMenuIndex > 7)) {
+-                pauseMenuIndex = 7;
++              if ((pauseMenuIndex > lastPauseOption)) {
++                pauseMenuIndex = lastPauseOption;
+               }
+             }
+           } else if (((this->pressedKey == 5) && (!this->pauseConfirming))) {
+@@ -1859,7 +1865,7 @@
+         } else if ((pauseMenuIndex >= 5)) {
+           this->drawString(var1, Port::label((pauseMenuIndex - 5)), halfWidth, ((halfHeight + lineHeight) + halfLineHeight), 33);
+           bq[3]->draw(var1, (((this->screenWidth - 7) - 10) + uiX()), ((halfHeight + (lineHeight >> 1)) + 1), 0);
+-          if ((pauseMenuIndex < 7)) {
++          if ((pauseMenuIndex < lastPauseOption)) {
+             bq[2]->draw(var1, ((17 - bq[2]->width) - uiX()), ((halfHeight + (lineHeight >> 1)) + 1), 0);
+           }
+         } else if (((pauseMenuIndex == 2) && (!this->pauseConfirming))) {
+@@ -7118,6 +7124,9 @@
+ }
  
  void Game::drawBottomBar(Surface* var1, int var2, int var3) {
 +#ifdef GOW_DSI
@@ -168,7 +202,9 @@
 +#endif
    this->iE = var3;
    this->iD = var2;
-@@ -7193,4 +7196,7 @@
+   this->setFont(this->mainFont);
+@@ -7192,6 +7201,9 @@
+ 
  void Game::drawSoftKeyLabel(Surface* var1, int var2, int var3, int var4) {
    String var5 = this->getString(var3);
 +#ifdef GOW_DSI
@@ -176,3 +212,4 @@
 +#endif
    this->drawString(var1, var5, (var2 - ((var4 == 0) ? (this->stringWidth(var5) + 3) : (-3))), ((306 + halfLineHeight) - 6), 20);
  }
+ 

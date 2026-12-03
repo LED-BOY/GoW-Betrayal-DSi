@@ -29,7 +29,6 @@ int sourceColumns[displayWidth];
 int sourceRows[displayHeight];
 int mappedWidth = 0, mappedHeight = 0, mappedScale = -1;
 bool showFps = false;
-bool showHelp = true;
 bool storageReady = false;
 PrintConsole console;
 uint16_t* touchBitmap = nullptr;
@@ -88,13 +87,6 @@ void present(const Surface& screen, int state, bool bordersCleared) {
     for (int x = 0; x < width; x += 2)
       *dst++ = packPixels(src[sourceColumns[x]], src[sourceColumns[x + 1]]);
   }
-}
-
-void bottomScreen() {
-  consoleClear();
-  std::printf("Betrayal\n\n%s mode\n", isDSiMode() ? "DSi" : "DS");
-  if (showHelp)
-    std::printf("\nD-pad  Move / menu\nA      Jump / select\nB      Attack / QTE OK\nY      Roll / back\nX / R  Change weapon\nL      Upgrade / magic\nSTART  Pause / skip\n");
 }
 
 struct Controls {
@@ -164,7 +156,6 @@ double dsiNowMs() {
 
 gow::String gow::Port::label(int row) {
   if (row == 0) return String(scaleLabels[scale]);
-  if (row == 1) return String(showHelp ? u"Controls: on" : u"Controls: off");
   return String(showFps ? u"FPS counter: on" : u"FPS counter: off");
 }
 
@@ -177,11 +168,8 @@ void gow::Port::change(int row, int) {
       std::fclose(config);
     }
   } else if (row == 1) {
-    showHelp = !showHelp;
-    bottomScreen();
-  } else if (row == 2) {
     showFps = !showFps;
-    bottomScreen();
+    if (!showFps) consoleClear();
   }
 }
 
@@ -194,7 +182,7 @@ void gow::Port::drewSoftKey(bool right) {
 }
 
 gow::Arr<int> gow::Port::extendMenu(const Arr<int>& table) {
-  constexpr int at = 22, added = 3;
+  constexpr int at = 22, added = 2;
   if (table.length() <= at) return table;
   Arr<int> extended(table.length() + added);
   for (int i = 0; i < table.length(); ++i) {
@@ -226,7 +214,6 @@ int main() {
   bgSetPriority(console.bgId, 0);
   bgSetPriority(touchBg, 1);
   consoleSetWindow(&console, 0, 5, 32, 19);
-  bottomScreen();
 
   if (!isDSiMode()) {
     errorScreen("Betrayal needs DSi mode.\nSelect DSi mode in your\nhomebrew launcher.");
